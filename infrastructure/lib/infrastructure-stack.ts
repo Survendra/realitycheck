@@ -324,6 +324,20 @@ export class InfrastructureStack extends cdk.Stack {
 
           description:
             'RealityCheck Software Health API',
+
+          defaultCorsPreflightOptions: {
+            allowOrigins: [
+              'http://localhost:5173',
+            ],
+            allowMethods: [
+              'GET',
+              'POST',
+              'OPTIONS',
+            ],
+            allowHeaders: [
+              'Content-Type',
+            ],
+          },
         }
       );
 
