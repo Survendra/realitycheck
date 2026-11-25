@@ -1,0 +1,8 @@
+analysis_id,repository_id,architecture_score,test_coverage_score,documentation_score,security_score,complexity_score,dependency_score,git_activity_score,test_to_source_ratio,contributor_concentration,days_since_last_commit,high_complexity_function_count,very_high_complexity_function_count,max_function_complexity,dependency_count,source_file_count,test_file_count,total_lines,commit_frequency_per_month,internal_coupling_ratio,maintenance_risk
+f58d6ac7-65dc-4f71-9925-4d5bd6b1639b,79766e2a-1a9a-4341-9b34-ce2abaa31355,90,65,44,93,53,90,45,10.38,100,123,7,1,35,7,18,1,1871,0.24,50,MEDIUM
+b9157df2-7d40-4663-968b-be86dd3c5b88,a75f38d4-5306-4156-82b2-16b496273969,100,0,56,37,100,90,100,0,34.6,6,0,0,2,0,7,0,695,145.63,0,MEDIUM
+c998d5a1-c872-4107-8f4f-6a33718427cf,3c36ba70-3bcf-4298-b339-0aea18ee4337,100,25,56,0,85,80,100,0.8,22.4,0,2,0,14,25,37,3,2273,39.22,0,HIGH
+c59c37cd-5bec-46dc-9a06-4be1d597941d,dbafcc52-6a9f-44c9-b264-df03270df75d,100,0,62,0,20,90,100,0,9.8,0,105,38,118,0,36,0,23569,21.91,0,HIGH
+550a973c-e332-4d2e-9e48-532246992ed3,28b80670-b8c2-46b3-8190-ec873a5132fc,100,30,50,0,52,80,100,3.19,66.65,25,14,1,22,21,38,7,9605,19.26,0,HIGH
+54556050-ac55-4d6d-a60b-600bc64f63f1,e8553bfc-3166-47cc-8f22-501ec66129ee,100,65,56,0,20,90,100,19.49,36.65,8,46,10,34,0,36,6,16701,19.48,0,HIGH
+2d8197c6-e46f-4b9b-9efe-4f977b8da24b,491f7ee9-3108-4008-9f4c-750331d8d247,100,85,62,0,32,90,100,75.04,34.65,29,17,6,23,7,36,14,12032,15.57,5.56,HIGH
