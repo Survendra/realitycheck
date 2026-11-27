@@ -21,7 +21,7 @@ export default function InputPage({ repositoryUrl, onChange, onSubmit, loading, 
             placeholder="https://github.com/owner/repository"
             value={repositoryUrl}
             onChange={(e) => onChange(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && onSubmit()}
+            onKeyDown={(e) => e.key === "Enter" && !loading && onSubmit()}
           />
           <button className="input-submit" onClick={onSubmit} disabled={loading}>
             {loading ? "Analyzing…" : "Analyze Repository"}

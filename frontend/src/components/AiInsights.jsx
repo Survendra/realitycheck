@@ -1,7 +1,32 @@
+import { useEffect, useState } from "react";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://596j1m3n94.execute-api.us-east-1.amazonaws.com/prod";
+
 export default function AiInsights({ health }) {
   const score = health?.overall_score ?? 0;
   const scores = health?.scores ?? {};
   const risk = health?.risk_level ?? "unknown";
+  const [bedrockInsights, setBedrockInsights] = useState(null);
+
+  useEffect(() => {
+    if (!health) return;
+    let cancelled = false;
+    fetch(`${API_BASE_URL}/ai-insights`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ health }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.insights?.length) {
+          setBedrockInsights(data.insights);
+        }
+      })
+      .catch(() => { /* fallback to deterministic */ });
+    return () => { cancelled = true; };
+  }, [health]);
 
   // Build dynamic insights from real data
   const lowScores = Object.entries(scores)
@@ -29,27 +54,38 @@ export default function AiInsights({ health }) {
       </div>
 
       <ul className="insights-list">
-        <li>
-          <span className="insight-check">✓</span>
-          <span>
-            The repository is{" "}
-            <strong>{score >= 75 ? "highly" : score >= 50 ? "moderately" : "poorly"}</strong>{" "}
-            maintainable ({score}/100).
-            {concerns && ` Key concerns are ${concerns}.`}
-          </span>
-        </li>
-        <li>
-          <span className="insight-check">✓</span>
-          <span>
-            Overall maintenance risk is classified as{" "}
-            <strong>{risk}</strong>.{" "}
-            {risk === "high"
-              ? "Immediate attention is recommended."
-              : risk === "medium"
-              ? "Monitor closely and address weak areas."
-              : "Continue current practices to maintain quality."}
-          </span>
-        </li>
+        {bedrockInsights ? (
+          bedrockInsights.map((line, idx) => (
+            <li key={idx}>
+              <span className="insight-check">✓</span>
+              <span>{line}</span>
+            </li>
+          ))
+        ) : (
+          <>
+            <li>
+              <span className="insight-check">✓</span>
+              <span>
+                The repository is{" "}
+                <strong>{score >= 75 ? "highly" : score >= 50 ? "moderately" : "poorly"}</strong>{" "}
+                maintainable ({score}/100).
+                {concerns && ` Key concerns are ${concerns}.`}
+              </span>
+            </li>
+            <li>
+              <span className="insight-check">✓</span>
+              <span>
+                Overall maintenance risk is classified as{" "}
+                <strong>{risk}</strong>.{" "}
+                {risk === "HIGH"
+                  ? "Immediate attention is recommended."
+                  : risk === "MEDIUM"
+                  ? "Monitor closely and address weak areas."
+                  : "Continue current practices to maintain quality."}
+              </span>
+            </li>
+          </>
+        )}
       </ul>
 
       {lowScores.length > 0 && (
@@ -63,7 +99,7 @@ export default function AiInsights({ health }) {
                 <span className="hotspot-num" data-idx={i}>{i + 1}</span>
                 <span className="hotspot-label">{LABELS[key] ?? key}</span>
                 <span className="hotspot-risk" style={{ color: "#ef4444" }}>
-                  Risk: {val}%
+                  Risk: {100 - val}%
                 </span>
               </li>
             ))}

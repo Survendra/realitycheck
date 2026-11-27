@@ -9,6 +9,7 @@ import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as sfn from 'aws-cdk-lib/aws-stepfunctions';
+import * as iam from 'aws-cdk-lib/aws-iam';
 
 export class InfrastructureStack extends cdk.Stack {
   constructor(
@@ -234,6 +235,13 @@ export class InfrastructureStack extends cdk.Stack {
       apiLambda
     );
 
+    apiLambda.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['bedrock:InvokeModel', 'bedrock:ApplyGuardrail'],
+        resources: ['*'],
+      })
+    );
+
     reportsBucket.grantReadWrite(
       apiLambda
     );
@@ -386,6 +394,57 @@ export class InfrastructureStack extends cdk.Stack {
      */
 
     repositories.addMethod(
+      'POST',
+      new apigateway.LambdaIntegration(
+        apiLambda
+      )
+    );
+
+    /*
+     * POST /webhooks/github
+     */
+
+    const webhooks =
+      api.root.addResource('webhooks');
+    const githubWebhook =
+      webhooks.addResource('github');
+
+    githubWebhook.addMethod(
+      'POST',
+      new apigateway.LambdaIntegration(
+        apiLambda
+      )
+    );
+
+    githubWebhook.addMethod(
+      'GET',
+      new apigateway.LambdaIntegration(
+        apiLambda
+      )
+    );
+
+    /*
+     * POST /ai-insights
+     */
+
+    const aiInsights =
+      api.root.addResource('ai-insights');
+
+    aiInsights.addMethod(
+      'POST',
+      new apigateway.LambdaIntegration(
+        apiLambda
+      )
+    );
+
+    /*
+     * POST /chat
+     */
+
+    const chat =
+      api.root.addResource('chat');
+
+    chat.addMethod(
       'POST',
       new apigateway.LambdaIntegration(
         apiLambda

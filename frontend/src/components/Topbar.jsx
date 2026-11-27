@@ -1,6 +1,32 @@
-export default function Topbar({ repository, analysis, onAnalyze, analyzing }) {
-  const hasRepo = !!repository;
-  const isPublic = repository?.private === false;
+import { useState } from "react";
+
+function userInitials(user) {
+  if (!user) return "?";
+  const name = user.name || user.given_name || user.email || "";
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  if (parts[0]) return parts[0].slice(0, 2).toUpperCase();
+  return "RC";
+}
+
+export default function Topbar({ repository, analysis, onAnalyze, analyzing, user, onSignOut, onResetRepo }) {
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [menuOpen,  setMenuOpen]  = useState(false);
+  const hasRepo    = !!repository;
+  const repoLabel  = (() => {
+    if (!repository) return "";
+    if (repository.owner && repository.repository_name) {
+      return `${repository.owner}/${repository.repository_name}`;
+    }
+    try {
+      const parts = new URL(repository.repository_url).pathname.replace(/^\//, "").replace(/\.git$/, "").split("/");
+      if (parts.length >= 2) return `${parts[0]}/${parts[1]}`;
+    } catch { /* ignore */ }
+    return repository.repository_url || "Repository";
+  })();
+  const isPublic   = repository?.private === false;
+  const initials   = userInitials(user);
+  const userEmail  = user?.email ?? "";
 
   const lastAnalysis = analysis?.completed_at
     ? new Date(analysis.completed_at).toLocaleString("en-US", {
@@ -14,32 +40,77 @@ export default function Topbar({ repository, analysis, onAnalyze, analyzing }) {
       {/* Top strip: breadcrumb + right icons always in one flex row */}
       <div className="topbar-strip">
         <div className="topbar-breadcrumb">
-          <span className="breadcrumb-muted">Repositories</span>
+          {hasRepo && onResetRepo ? (
+            <button
+              type="button"
+              className="breadcrumb-muted"
+              onClick={onResetRepo}
+              style={{ background: "none", border: "none", padding: 0, cursor: "pointer", font: "inherit" }}
+            >
+              Repositories
+            </button>
+          ) : (
+            <span className="breadcrumb-muted">Repositories</span>
+          )}
           {hasRepo && (
             <>
               <span className="breadcrumb-sep">›</span>
               <span className="breadcrumb-current">
-                {repository.owner}/{repository.repository_name}
+                {repoLabel}
               </span>
             </>
           )}
         </div>
 
-        <div className="topbar-actions">
-          <button className="topbar-icon-btn" aria-label="Notifications">
+        <div className="topbar-actions" style={{ position: "relative" }}>
+          <button
+            className="topbar-icon-btn"
+            aria-label="Notifications"
+            onClick={() => { setNotifOpen((v) => !v); setMenuOpen(false); }}
+          >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
               <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
             </svg>
           </button>
-          <button className="topbar-icon-btn" aria-label="Help">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10"/>
-              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-              <line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-          </button>
-          <div className="topbar-avatar">JD</div>
+
+          {notifOpen && (
+            <div style={{ position: "absolute", top: "42px", right: 0, width: "260px", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "12px", boxShadow: "0 10px 30px rgba(15,23,42,0.1)", padding: "12px", zIndex: 50 }}>
+              <div style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a", marginBottom: "6px" }}>Notifications</div>
+              {analysis?.status === "COMPLETED" ? (
+                <div style={{ fontSize: "12.5px", color: "#334155", background: "#f8fafc", padding: "8px 10px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+                  Analysis completed for <strong>{repoLabel}</strong> ({analysis.health?.overall_score ?? "—"}/100).
+                </div>
+              ) : (
+                <div style={{ fontSize: "12.5px", color: "#64748b" }}>No new notifications.</div>
+              )}
+            </div>
+          )}
+
+          {/* user menu */}
+          <div className="topbar-user-menu">
+            <div
+              className="topbar-avatar"
+              title={userEmail}
+              aria-label={`Signed in as ${userEmail}`}
+            >
+              {initials}
+            </div>
+            {onSignOut && (
+              <button
+                className="topbar-signout-btn"
+                onClick={onSignOut}
+                aria-label="Sign out"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                  <polyline points="16 17 21 12 16 7"/>
+                  <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                Sign out
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -62,7 +133,7 @@ export default function Topbar({ repository, analysis, onAnalyze, analyzing }) {
             <div>
               <div className="repo-title-row">
                 <h2 className="repo-title">
-                  {repository.owner}/{repository.repository_name}
+                  {repoLabel}
                 </h2>
                 {repository.private != null && (
                   <span className="repo-badge">
@@ -76,7 +147,7 @@ export default function Topbar({ repository, analysis, onAnalyze, analyzing }) {
             </div>
           </div>
 
-          <div className="repo-header-right">
+          <div className="repo-header-right" style={{ position: "relative" }}>
             {lastAnalysis && (
               <span className="last-analysis-label">
                 Last Analysis: {lastAnalysis} ↻
@@ -88,14 +159,42 @@ export default function Topbar({ repository, analysis, onAnalyze, analyzing }) {
               disabled={analyzing}
             >
               {analyzing ? (
-                <>
-                  <span className="btn-spinner" /> Analyzing…
-                </>
+                <><span className="btn-spinner" /> Analyzing…</>
               ) : (
                 <>▶ Analyze Now</>
               )}
             </button>
-            <button className="topbar-icon-btn" aria-label="More options">⋯</button>
+            <button
+              className="topbar-icon-btn"
+              aria-label="More options"
+              onClick={() => { setMenuOpen((v) => !v); setNotifOpen(false); }}
+            >
+              ⋯
+            </button>
+            {menuOpen && (
+              <div style={{ position: "absolute", top: "44px", right: 0, width: "190px", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "12px", boxShadow: "0 10px 30px rgba(15,23,42,0.1)", padding: "6px", zIndex: 50, display: "flex", flexDirection: "column", gap: "2px" }}>
+                {repository?.repository_url && (
+                  <a
+                    href={repository.repository_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ padding: "8px 10px", fontSize: "13px", color: "#0f172a", textDecoration: "none", borderRadius: "8px" }}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Open on GitHub ↗
+                  </a>
+                )}
+                {onResetRepo && (
+                  <button
+                    type="button"
+                    onClick={() => { setMenuOpen(false); onResetRepo(); }}
+                    style={{ textAlign: "left", padding: "8px 10px", fontSize: "13px", color: "#0f172a", background: "none", border: "none", borderRadius: "8px", cursor: "pointer" }}
+                  >
+                    Switch Repository
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

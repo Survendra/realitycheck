@@ -115,14 +115,6 @@ DANGEROUS_PATTERNS = [
             r"\.innerHTML\s*="
         ),
     ),
-
-    (
-        "Insecure HTTP",
-        "MEDIUM",
-        re.compile(
-            r"https?://"
-        ),
-    ),
 ]
 
 

@@ -1,16 +1,23 @@
+import { useState } from "react";
+
 /**
  * SVG line chart for health score trend across recent analyses.
  * Y-axis dynamically clamps to [min-5, max+5] of actual scores.
  */
 export default function HealthTrend({ analyses }) {
+  const [limit, setLimit] = useState(6);
   const items = (analyses ?? [])
-    .filter((a) => a.health?.overall_score != null && a.completed_at)
-    .sort((a, b) => new Date(a.completed_at) - new Date(b.completed_at))
-    .slice(-6);
+    .filter((a) => a.health?.overall_score != null)
+    .sort((a, b) => {
+      const ta = new Date(a.completed_at || a.updated_at || a.created_at || 0);
+      const tb = new Date(b.completed_at || b.updated_at || b.created_at || 0);
+      return ta - tb;
+    })
+    .slice(-limit);
 
   const W = 340;
   const H = 120;
-  const PAD = { top: 12, right: 24, bottom: 28, left: 32 };
+  const PAD = { top: 12, right: 44, bottom: 28, left: 32 };
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
 
@@ -45,9 +52,18 @@ export default function HealthTrend({ analyses }) {
     <div className="panel trend-panel">
       <div className="panel-header-row">
         <h3 className="panel-title">↗ Health Trend</h3>
-        <span className="trend-range-badge">
-          Last {count > 0 ? count : "—"} Analys{count === 1 ? "is" : "es"} ▾
-        </span>
+        <select
+          className="trend-range-badge"
+          value={limit}
+          onChange={(e) => setLimit(Number(e.target.value))}
+          aria-label="Analyses range"
+          style={{ cursor: "pointer", background: "#f8fafc", color: "#334155" }}
+        >
+          <option value={2}>Last 2 Analyses</option>
+          <option value={4}>Last 4 Analyses</option>
+          <option value={6}>Last 6 Analyses</option>
+          <option value={12}>Last 12 Analyses</option>
+        </select>
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="trend-svg">
@@ -59,7 +75,7 @@ export default function HealthTrend({ analyses }) {
               <line
                 x1={PAD.left} y1={y}
                 x2={W - PAD.right} y2={y}
-                stroke="#1e293b" strokeWidth="1"
+                stroke="#e2e8f0" strokeWidth="1"
               />
               <text
                 x={PAD.left - 5} y={y + 4}
@@ -93,7 +109,7 @@ export default function HealthTrend({ analyses }) {
                     stroke="#818cf8" strokeWidth="1.5"
                   />
                   {isLast && (
-                    <text x={x + 8} y={y + 4} fontSize="10" fill="#f8fafc" fontWeight="700">
+                    <text x={x + 8} y={y + 4} fontSize="10" fill="#0f172a" fontWeight="700">
                       {a.health.overall_score}
                     </text>
                   )}
@@ -103,8 +119,11 @@ export default function HealthTrend({ analyses }) {
             {/* X axis date labels */}
             {items.map((a, i) => {
               const x = toX(i);
-              const d = new Date(a.completed_at);
-              const lbl = `${d.toLocaleString("en-US", { month: "short" })} ${d.getDate()}`;
+              const ts = a.completed_at || a.updated_at || a.created_at;
+              const d = ts ? new Date(ts) : null;
+              const lbl = d && !isNaN(d.getTime())
+                ? `${d.toLocaleString("en-US", { month: "short" })} ${d.getDate()}`
+                : `#${i + 1}`;
               return (
                 <text
                   key={a.analysis_id + "_x"}

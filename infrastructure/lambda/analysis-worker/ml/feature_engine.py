@@ -31,16 +31,24 @@ FEATURE_NAMES = [
 
 def _float(metrics, key, default=0.0):
     try:
-        return float(metrics.get(key, default))
+        val = metrics.get(key, default)
+        return float(val)
     except (TypeError, ValueError):
-        return float(default)
+        try:
+            return float(default)
+        except (TypeError, ValueError):
+            return 0.0
 
 
 def _int(metrics, key, default=0):
     try:
-        return int(metrics.get(key, default))
+        val = metrics.get(key, default)
+        return float(int(val))
     except (TypeError, ValueError):
-        return int(default)
+        try:
+            return float(int(default))
+        except (TypeError, ValueError):
+            return 0.0
 
 
 def build_features(metrics, scores=None):

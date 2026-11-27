@@ -44,11 +44,11 @@ function ScoreCard({ config, score, selected, onClick }) {
   );
 }
 
-export default function CategoryScores({ scores, selectedKey, onSelect }) {
+export default function CategoryScores({ scores, selectedKey, onSelect, fullWidth = false }) {
   if (!scores) return null;
 
   return (
-    <div className="panel cat-scores-panel">
+    <div className={`panel cat-scores-panel${fullWidth ? " cat-scores-panel--full" : ""}`}>
       <h3 className="panel-title">
         Category Scores
         <span className="cat-scores-hint">click a card for details</span>

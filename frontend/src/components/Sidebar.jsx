@@ -1,28 +1,29 @@
 const NAV = [
-  { icon: "⊞", label: "Dashboard", active: true },
-  { icon: "⌥", label: "Repositories" },
-  { icon: "⟳", label: "Analyses" },
-  { icon: "⌥", label: "PR Monitoring" },
-  { icon: "▤", label: "Reports" },
-  { icon: "⚙", label: "Settings" },
+  { id: "dashboard", icon: "⊞", label: "Dashboard" },
+  { id: "repositories", icon: "⌥", label: "Repositories" },
+  { id: "analyses", icon: "⟳", label: "Analyses" },
+  { id: "pr", icon: "⇄", label: "PR Monitoring" },
+  { id: "reports", icon: "▤", label: "Reports" },
+  { id: "settings", icon: "⚙", label: "Settings" },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ activeNav = "dashboard", onSelectNav }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
         <div className="sidebar-logo-icon">RC</div>
         <div>
           <div className="sidebar-logo-name">RealityCheck</div>
-          <div className="sidebar-logo-sub">Software Health &amp; Risk Intelligence</div>
+          <div className="sidebar-logo-sub">Health &amp; Risk Intelligence</div>
         </div>
       </div>
 
       <nav className="sidebar-nav">
         {NAV.map((item) => (
           <button
-            key={item.label}
-            className={`sidebar-nav-item${item.active ? " active" : ""}`}
+            key={item.id}
+            className={`sidebar-nav-item${activeNav === item.id ? " active" : ""}`}
+            onClick={() => onSelectNav?.(item.id)}
           >
             <span className="sidebar-nav-icon">{item.icon}</span>
             {item.label}

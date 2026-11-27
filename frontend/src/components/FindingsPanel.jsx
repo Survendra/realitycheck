@@ -48,18 +48,24 @@ function FindingCard({ finding }) {
   const [expanded, setExpanded] = useState(false);
   const pills = buildEvidencePills(finding);
   const meta  = getSeverityMeta(finding.severity);
-  const hasExtra = pills.length > 0 || finding.description;
+  const hasExtra = pills.length > 0 || (finding.description && finding.description !== finding.title);
+  const fileLine = finding.file_path || finding.file || null;
 
   return (
     <div
       className={`fp-card fp-card--${(finding.severity || "info").toLowerCase()}`}
-      style={{ borderLeftColor: meta.color }}
+      style={{ borderLeft: `3px solid ${meta.color}` }}
     >
       <div className="fp-card-header">
         <div className="fp-card-left">
           <SeverityBadge severity={finding.severity} />
           {finding.category && (
             <span className="fp-category-tag">{finding.category}</span>
+          )}
+          {fileLine && (
+            <span className="fp-file-meta" title={fileLine}>
+              {fileLine.length > 44 ? "…" + fileLine.slice(-44) : fileLine}
+            </span>
           )}
         </div>
 
@@ -68,9 +74,9 @@ function FindingCard({ finding }) {
             className="fp-expand-btn"
             onClick={() => setExpanded((p) => !p)}
             aria-expanded={expanded}
-            aria-label={expanded ? "Collapse details" : "Expand details"}
+            aria-label={expanded ? "Hide details" : "View details"}
           >
-            {expanded ? "▲ Less" : "▼ More"}
+            {expanded ? "Hide details" : "View details →"}
           </button>
         )}
       </div>
@@ -97,13 +103,59 @@ function FindingCard({ finding }) {
 
 // ─── FilterBar ───────────────────────────────────────────────────────────────
 
-function FilterBar({ severityFilter, categoryFilter, categories, onSeverity, onCategory, counts }) {
-  const severities = ["All", ...SEVERITY_ORDER.slice(0, 4)]; // All, Critical, High, Medium, Low
+function FilterBar({
+  searchQuery,
+  severityFilter,
+  categoryFilter,
+  sortBy,
+  categories,
+  onSearch,
+  onSeverity,
+  onCategory,
+  onSort,
+  onClear,
+  counts,
+  hasActiveFilters,
+}) {
+  const severities = ["All", ...SEVERITY_ORDER.slice(0, 4)];
 
   return (
     <div className="fp-filter-bar">
+      <input
+        type="text"
+        className="fp-search-input"
+        placeholder="Search findings..."
+        value={searchQuery}
+        onChange={(e) => onSearch(e.target.value)}
+        aria-label="Search findings"
+      />
+
+      {categories.length > 2 && (
+        <select
+          className="fp-filter-select"
+          value={categoryFilter}
+          onChange={(e) => onCategory(e.target.value)}
+          aria-label="Filter by category"
+        >
+          {categories.map((c) => (
+            <option key={c} value={c}>Category: {c}</option>
+          ))}
+        </select>
+      )}
+
+      <select
+        className="fp-filter-select"
+        value={sortBy}
+        onChange={(e) => onSort(e.target.value)}
+        aria-label="Sort findings"
+      >
+        <option value="severity">Sort: Severity</option>
+        <option value="category">Sort: Category</option>
+        <option value="file">Sort: File</option>
+      </select>
+
       <div className="fp-filter-group">
-        <span className="fp-filter-label">Severity</span>
+        <span className="fp-filter-label">Severity:</span>
         {severities.map((sev) => {
           const count = sev === "All"
             ? counts.total
@@ -112,6 +164,7 @@ function FilterBar({ severityFilter, categoryFilter, categories, onSeverity, onC
           return (
             <button
               key={sev}
+              type="button"
               className={`fp-filter-btn${severityFilter === sev ? " fp-filter-btn--active" : ""}`}
               onClick={() => onSeverity(sev)}
             >
@@ -122,20 +175,10 @@ function FilterBar({ severityFilter, categoryFilter, categories, onSeverity, onC
         })}
       </div>
 
-      {categories.length > 2 && (
-        <div className="fp-filter-group">
-          <span className="fp-filter-label">Category</span>
-          <select
-            className="fp-filter-select"
-            value={categoryFilter}
-            onChange={(e) => onCategory(e.target.value)}
-            aria-label="Filter by category"
-          >
-            {categories.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </div>
+      {hasActiveFilters && (
+        <button type="button" className="fp-clear-btn" onClick={onClear}>
+          Clear
+        </button>
       )}
     </div>
   );
@@ -174,8 +217,10 @@ function RecommendationList({ recommendations }) {
 // ─── FindingsPanel ───────────────────────────────────────────────────────────
 
 export default function FindingsPanel({ health, metrics, findings: dbFindings, findingsLoading }) {
+  const [searchQuery, setSearchQuery] = useState("");
   const [severityFilter, setSeverityFilter] = useState("All");
   const [categoryFilter, setCategoryFilter] = useState("All");
+  const [sortBy, setSortBy] = useState("severity");
 
   // Build the full merged findings list
   const allFindings = useMemo(() => {
@@ -200,19 +245,41 @@ export default function FindingsPanel({ health, metrics, findings: dbFindings, f
     return { total: allFindings.length, bySev };
   }, [allFindings]);
 
-  // Apply filters
+  // Apply filters + sort
   const visible = useMemo(() => {
-    return allFindings.filter((f) => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = allFindings.filter((f) => {
       const sevMatch =
         severityFilter === "All" ||
         (f.severity || "INFO").toUpperCase() === severityFilter.toUpperCase();
       const catMatch =
         categoryFilter === "All" || f.category === categoryFilter;
-      return sevMatch && catMatch;
+      const searchMatch =
+        !q ||
+        (f.title || "").toLowerCase().includes(q) ||
+        (f.description || "").toLowerCase().includes(q) ||
+        (f.category || "").toLowerCase().includes(q) ||
+        (f.file_path || f.file || "").toLowerCase().includes(q);
+      return sevMatch && catMatch && searchMatch;
     });
-  }, [allFindings, severityFilter, categoryFilter]);
+    if (sortBy === "category") {
+      return [...filtered].sort((a, b) => (a.category || "").localeCompare(b.category || ""));
+    }
+    if (sortBy === "file") {
+      return [...filtered].sort((a, b) => (a.file_path || a.file || "").localeCompare(b.file_path || b.file || ""));
+    }
+    return filtered;
+  }, [allFindings, severityFilter, categoryFilter, searchQuery, sortBy]);
 
   const recommendations = health?.recommendations ?? [];
+  const hasActiveFilters = Boolean(searchQuery.trim() || severityFilter !== "All" || categoryFilter !== "All" || sortBy !== "severity");
+
+  function clearFilters() {
+    setSearchQuery("");
+    setSeverityFilter("All");
+    setCategoryFilter("All");
+    setSortBy("severity");
+  }
 
   return (
     <div className="fp-root">
@@ -227,11 +294,23 @@ export default function FindingsPanel({ health, metrics, findings: dbFindings, f
         <div className="fp-header-stats">
           <div className="fp-stat">
             <span className="fp-stat-num">{counts.total}</span>
-            <span className="fp-stat-label">Total findings</span>
+            <span className="fp-stat-label">Total</span>
           </div>
+          {(counts.bySev.HIGH ?? 0) > 0 && (
+            <div className="fp-stat">
+              <span className="fp-stat-num" style={{ color: "#ea580c" }}>{counts.bySev.HIGH}</span>
+              <span className="fp-stat-label">High</span>
+            </div>
+          )}
+          {(counts.bySev.MEDIUM ?? 0) > 0 && (
+            <div className="fp-stat">
+              <span className="fp-stat-num" style={{ color: "#d97706" }}>{counts.bySev.MEDIUM}</span>
+              <span className="fp-stat-label">Medium</span>
+            </div>
+          )}
           <div className="fp-stat">
             <span className="fp-stat-num">{recommendations.length}</span>
-            <span className="fp-stat-label">Recommendations</span>
+            <span className="fp-stat-label">Recs</span>
           </div>
         </div>
       </div>
@@ -239,12 +318,18 @@ export default function FindingsPanel({ health, metrics, findings: dbFindings, f
       {/* ── Filter bar ── */}
       {allFindings.length > 0 && (
         <FilterBar
+          searchQuery={searchQuery}
           severityFilter={severityFilter}
           categoryFilter={categoryFilter}
+          sortBy={sortBy}
           categories={categories}
+          onSearch={setSearchQuery}
           onSeverity={setSeverityFilter}
           onCategory={setCategoryFilter}
+          onSort={setSortBy}
+          onClear={clearFilters}
           counts={counts}
+          hasActiveFilters={hasActiveFilters}
         />
       )}
 

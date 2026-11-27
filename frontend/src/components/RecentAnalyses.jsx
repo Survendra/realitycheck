@@ -4,7 +4,7 @@ function scoreColor(score) {
   return "#ef4444";
 }
 
-export default function RecentAnalyses({ analyses }) {
+export default function RecentAnalyses({ analyses, onViewHistory }) {
   const items = analyses ?? [];
 
   return (
@@ -20,11 +20,16 @@ export default function RecentAnalyses({ analyses }) {
           {items.slice(0, 4).map((a) => {
             const score = a.health?.overall_score ?? null;
             const color = score != null ? scoreColor(score) : "#475569";
-            const date = a.completed_at
-              ? new Date(a.completed_at).toLocaleString("en-US", {
+            const ts = a.completed_at || a.updated_at || a.created_at;
+            const date = ts
+              ? new Date(ts).toLocaleString("en-US", {
                   month: "short", day: "numeric", year: "numeric",
                   hour: "numeric", minute: "2-digit",
                 })
+              : a.status === "COMPLETED"
+              ? "Completed"
+              : a.status === "FAILED"
+              ? "Failed"
               : "In progress";
 
             return (
@@ -42,7 +47,14 @@ export default function RecentAnalyses({ analyses }) {
         </ul>
       )}
 
-      <button className="view-history-link">View Analysis History →</button>
+      <button
+        className="view-history-link"
+        onClick={onViewHistory}
+        disabled={!onViewHistory}
+        style={{ cursor: onViewHistory ? "pointer" : "default" }}
+      >
+        View Analysis History →
+      </button>
     </div>
   );
 }
