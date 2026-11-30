@@ -2,6 +2,8 @@
 
 RealityCheck is a full-stack, serverless cloud platform that analyzes GitHub repositories and gives developers a measurable view of software maintainability, security posture, architectural coupling, and delivery risk.
 
+- **Live Web App (AWS Amplify)**: https://main.dhdnautxcgk6r.amplifyapp.com/
+
 ---
 
 ## Project Overview
@@ -155,7 +157,12 @@ npx tsc --noEmit
 npx cdk deploy
 ```
 
-### 2. Configure Lambda Environment Variables
+### 2. Frontend Deployment (AWS Amplify)
+- **Live URL**: https://main.dhdnautxcgk6r.amplifyapp.com/
+- Connected to the `main` branch with app root `frontend/` (`npm run build` → `dist/`).
+- Environment variables configured in Amplify: `VITE_API_BASE_URL`, `VITE_COGNITO_REGION`, `VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID`.
+
+### 3. Configure Lambda Environment Variables
 In AWS Lambda Console (or CDK stack):
 - On **`analysis-worker`**: set `GITHUB_TOKEN` (GitHub Personal Access Token) to avoid unauthenticated GitHub REST API rate limits (`60 req/hr` vs `5,000 req/hr`).
 - On **`api`** (optional): set `BEDROCK_GUARDRAIL_ID` and `BEDROCK_GUARDRAIL_VERSION` to attach an Amazon Bedrock Guardrail resource in addition to the built-in system guardrails.
