@@ -44,6 +44,7 @@ def detect_language(path):
 def get_file_content(owner, repository, path):
     import base64
     import json
+    import os
     import urllib.parse
     import urllib.request
 
@@ -65,6 +66,10 @@ def get_file_content(owner, repository, path):
             "User-Agent": "RealityCheck",
         },
     )
+
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
 
     with urllib.request.urlopen(
         request,
@@ -168,22 +173,38 @@ def analyze_code(
     tree,
     max_source_files=50,
 ):
-    source_files = [
-        item
-        for item in tree
-        if item.get("type") == "blob"
-        and is_source_file(
-            item.get("path", "")
-        )
-    ]
+    from test_analyzer import is_test_file
+
+    source_files = sorted(
+        [
+            item
+            for item in tree
+            if item.get("type") == "blob"
+            and is_source_file(
+                item.get("path", "")
+            )
+        ],
+        key=lambda item: item.get("path", ""),
+    )
 
     source_files_detected = len(
         source_files
     )
 
-    source_files = source_files[
-        :max_source_files
+    test_items = [
+        item for item in source_files
+        if is_test_file(item.get("path", ""))
     ]
+    non_test_items = [
+        item for item in source_files
+        if not is_test_file(item.get("path", ""))
+    ]
+    test_quota = min(len(test_items), max(10, max_source_files // 3))
+    non_test_quota = max_source_files - test_quota
+    selected_non_test = non_test_items[:non_test_quota]
+    remaining = max_source_files - len(selected_non_test)
+    selected_test = test_items[:remaining]
+    source_files = selected_non_test + selected_test
 
     total_lines = 0
     blank_lines = 0

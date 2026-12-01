@@ -3,26 +3,45 @@ import re
 from decimal import Decimal
 
 
-TEST_FILE_PATTERNS = (
-    "test_",
-    "_test.py",
+TEST_DIR_SEGMENTS = (
+    "/tests/",
+    "/test/",
+    "/spec/",
+    "/specs/",
+    "/__tests__/",
+)
+
+TEST_DIR_PREFIXES = (
     "tests/",
     "test/",
     "spec/",
     "specs/",
+    "__tests__/",
 )
 
 
 def is_test_file(path):
-    lower = path.lower()
+    lower = path.lower().replace("\\", "/")
+    basename = lower.rsplit("/", 1)[-1]
 
-    return (
-        lower.startswith(
-            TEST_FILE_PATTERNS
-        )
-        or "/tests/" in lower
-        or "/test/" in lower
-    )
+    if lower.startswith(TEST_DIR_PREFIXES) or any(seg in lower for seg in TEST_DIR_SEGMENTS):
+        return True
+
+    if basename.startswith("test_") or basename.endswith((
+        "_test.py",
+        "_test.go",
+        "_test.rs",
+        "test.java",
+        "tests.java",
+        "test.cs",
+        "tests.cs",
+    )):
+        return True
+
+    if ".test." in basename or ".spec." in basename:
+        return True
+
+    return False
 
 
 def detect_framework(content):
@@ -213,6 +232,12 @@ def analyze_tests(source_files):
                     "assertions"
                 ]
             )
+        else:
+            js_tests = len(re.findall(r"\b(?:it|test)\s*\(", content))
+            go_tests = len(re.findall(r"\bfunc\s+Test\w+\s*\(", content))
+            other_asserts = len(re.findall(r"\b(?:expect|assert\w*)\s*\(", content))
+            test_functions += js_tests + go_tests
+            assertions += other_asserts
 
     source_files_count = sum(
         1
